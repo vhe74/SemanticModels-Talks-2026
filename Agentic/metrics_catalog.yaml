@@ -1,0 +1,85 @@
+# semantic/metrics_catalog.yaml
+metrics:
+  - name: revenue
+    display_name: "Chiffre d'affaires"
+    description: "Chiffre d'affaires net des commandes payées, en euros"
+    sql: "SUM(CASE WHEN status = 'paid' THEN amount_eur ELSE 0 END)"
+    dimensions: [date, country, customer_segment, product_category]
+    formats:
+      value: "currency_eur"
+      
+  - name: order_count
+    display_name: "Nombre de commandes"
+    description: "Nombre total de commandes distinctes"
+    sql: "COUNT(DISTINCT order_id)"
+    dimensions: [date, country, customer_segment, product_category]
+    formats:
+      value: "integer"
+
+  - name: average_basket
+    display_name: "Panier moyen"
+    description: "Montant moyen par commande (CA / nombre de commandes)"
+    sql: "SUM(CASE WHEN status = 'paid' THEN amount_eur ELSE 0 END) / NULLIF(COUNT(DISTINCT order_id), 0)"
+    dimensions: [date, country, customer_segment]
+    formats:
+      value: "currency_eur"
+
+  - name: margin
+    display_name: "Marge brute"
+    description: "Marge brute en euros (CA - coût des produits)"
+    sql: "SUM(CASE WHEN status = 'paid' THEN amount_eur - cost_eur ELSE 0 END)"
+    dimensions: [date, country, customer_segment, product_category]
+    formats:
+      value: "currency_eur"
+
+  - name: margin_rate
+    display_name: "Taux de marge"
+    description: "Taux de marge en pourcentage (marge / CA)"
+    sql: "SUM(CASE WHEN status = 'paid' THEN amount_eur - cost_eur ELSE 0 END) / NULLIF(SUM(CASE WHEN status = 'paid' THEN amount_eur ELSE 0 END), 0) * 100"
+    dimensions: [date, country, customer_segment, product_category]
+    formats:
+      value: "percentage"
+
+dimensions:
+  - name: date
+    display_name: "Date"
+    description: "Date de la commande"
+    column: order_date
+    type: time
+    grains: [day, week, month, quarter, year]
+    
+  - name: country
+    display_name: "Pays"
+    description: "Pays de livraison"
+    column: shipping_country
+    type: categorical
+    
+  - name: customer_segment
+    display_name: "Segment client"
+    description: "Catégorie du client"
+    column: customer_segment
+    type: categorical
+    values: ["premium", "standard", "new"]
+    
+  - name: product_category
+    display_name: "Catégorie produit"
+    description: "Catégorie du produit commandé"
+    column: product_category
+    type: categorical
+
+time_filters:
+  - name: current_quarter
+    display_name: "Ce trimestre"
+    sql: "order_date >= DATE_TRUNC('quarter', CURRENT_DATE) AND order_date < DATE_TRUNC('quarter', CURRENT_DATE) + INTERVAL '3 months'"
+    
+  - name: previous_quarter
+    display_name: "Trimestre précédent"
+    sql: "order_date >= DATE_TRUNC('quarter', CURRENT_DATE) - INTERVAL '3 months' AND order_date < DATE_TRUNC('quarter', CURRENT_DATE)"
+    
+  - name: current_year
+    display_name: "Cette année"
+    sql: "order_date >= DATE_TRUNC('year', CURRENT_DATE)"
+    
+  - name: last_30_days
+    display_name: "30 derniers jours"
+    sql: "order_date >= CURRENT_DATE - INTERVAL '30 days'"

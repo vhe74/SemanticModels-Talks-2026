@@ -1,0 +1,45 @@
+# semantic_model.yaml
+entities:
+  - name: orders
+    table: fact_orders
+    description: "Commandes clients validées"
+    
+metrics:
+  - name: revenue
+    description: "Chiffre d'affaires net (commandes payées uniquement)"
+    formula: "SUM(amount_eur)"
+    filters:
+      - "status = 'paid'"
+    dimensions: [date, country, customer_segment]
+    
+  - name: order_count
+    description: "Nombre de commandes"
+    formula: "COUNT(DISTINCT order_id)"
+    
+  - name: average_basket
+    description: "Panier moyen"
+    formula: "revenue / order_count"
+
+  - name: margin
+    description: "Marge brute"
+    formula: "SUM((amount_eur - cost_eur))"
+
+dimensions:
+  - name: date
+    description: "Date de la commande"
+    column: order_date
+    time_grains: [day, week, month, quarter, year]
+    
+  - name: country
+    description: "Pays de livraison"
+    column: shipping_country
+    
+  - name: customer_segment
+    description: "Segment client (premium, standard, nouveau)"
+    column: cust_segment
+    values: [premium, standard, new]
+
+relationships:
+  - from: orders
+    to: customers
+    join: "orders.customer_id = customers.id"
